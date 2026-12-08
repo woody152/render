@@ -1,6 +1,7 @@
 import asyncio
 import json
 from datetime import datetime, time
+from zoneinfo import ZoneInfo
 from typing import Set
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request
 from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
@@ -39,12 +40,9 @@ class ConnectionManager:
 manager = ConnectionManager()
 latest_data = None
 
+# 判断当前是否在A股开盘时间 周一到周五: 9:15-11:30, 13:00-15:00
 def is_a_stock_trading_time() -> bool:
-    """
-    判断当前是否在A股开盘时间
-    周一到周五：9:15-11:30, 13:00-15:00
-    """
-    now = datetime.now()
+    now = datetime.now(ZoneInfo('Asia/Shanghai'))
     current_time = now.time()
     current_weekday = now.weekday()
     
