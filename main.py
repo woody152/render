@@ -8,7 +8,23 @@ from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
 import uvicorn
 import os
 
-app = FastAPI()
+from contextlib import asynccontextmanager
+
+async def heartbeat_loop():
+    """每30秒向所有连接发送心跳，防止中间层空闲超时"""
+    while True:
+        await asyncio.sleep(30)
+        if manager.active_connections:
+            await manager.broadcast(json.dumps({"type": "heartbeat"}))
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    task = asyncio.create_task(heartbeat_loop())
+    yield
+    task.cancel()
+
+app = FastAPI(lifespan=lifespan)
+#app = FastAPI()
 
 class ConnectionManager:
     def __init__(self):
@@ -141,7 +157,7 @@ async def get(request: Request):
                         <p style="font-size: 14px; color: #666;">
                             请使用以下格式访问：<br>
                             <code style="background: #f5f5f5; padding: 4px 8px; border-radius: 3px;">
-                                https://palmmicro.onrender.com?key=你的密钥
+                                https://palmmicro.onrender.com?key=你的密钥 或者 http://43.129.92.33:10000/?key=你的密钥
                             </code>
                         </p>
                         <div class="hint">
@@ -296,7 +312,7 @@ def get_main_html() -> HTMLResponse:
     </head>
     <body>
         <div class="container">
-            <h1>企业微信消息实时汇总</h1>
+            <h1>0.90企业微信消息实时汇总</h1>
             
             <div class="top-bar">
                 <div id="status">连接中...</div>
